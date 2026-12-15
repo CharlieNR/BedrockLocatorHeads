@@ -20,6 +20,12 @@
   p.lead { margin: 0 0 24px; color: var(--muted); }
   ol.steps { padding-left: 1.2rem; margin: 0 0 24px; }
   ol.steps li { margin-bottom: 4px; }
+  .lookup { display: flex; gap: 8px; margin-bottom: 8px; }
+  .lookup input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
+  .lookup button { padding: 10px 16px; font-weight: 600; }
+  .hint { margin: 0 0 20px; color: var(--muted); font-size: 0.85rem; }
+  details { margin-bottom: 16px; }
+  summary { cursor: pointer; color: var(--muted); margin-bottom: 12px; }
   .drop {
     display: block; border: 2px dashed var(--line); border-radius: 12px; background: var(--panel);
     padding: 32px 16px; text-align: center; cursor: pointer;
@@ -48,26 +54,34 @@
 <body>
 <main>
   <h1>Locator Heads builder</h1>
-  <p class="lead">Turns Minecraft skins into player-head icons for the Bedrock Locator Bar. Everything happens in this page — nothing is uploaded anywhere.</p>
+  <p class="lead">Turns players' skins into head icons for the Bedrock Locator Bar. Only the gamertags you type are sent (to the GeyserMC skin database); everything else happens in this page.</p>
 
   <ol class="steps">
-    <li>Add a skin PNG for each player.</li>
-    <li>Make sure each name matches that player's <b>gamertag</b> exactly as it shows in game.</li>
+    <li>Type each player's <b>gamertag</b> and press <b>Add</b>.</li>
     <li>Press <b>Build</b>, then open the downloaded <code>LocatorHeads.mcaddon</code>.</li>
   </ol>
 
+  <form class="lookup" id="lookup">
+    <input id="gamertag" placeholder="Bedrock gamertag, e.g. Steve1234" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Bedrock gamertag">
+    <button type="submit" id="lookup-button">Add</button>
+  </form>
+  <p class="hint">Separate several gamertags with commas. Skins come from the GeyserMC skin database, which only has players who have joined a Geyser-powered server at least once.</p>
+
+  <details>
+    <summary>Or upload skin PNG files instead</summary>
   <label class="drop" id="drop">
     <strong>Tap to choose skins, or drop PNG files here</strong>
     <span>64×64, 64×32 or HD skins. The file name is used as the gamertag — you can edit it below.</span>
     <input type="file" id="file-input" accept="image/png" multiple>
   </label>
+  </details>
 
   <ul class="heads" id="heads"></ul>
 
   <button class="primary" id="build" disabled>Build LocatorHeads.mcaddon</button>
   <p class="msg" id="msg" role="status"></p>
 
-  <footer>Tip: keep your skin files. To add a player later, add everyone again, build, and import the new file.</footer>
+  <footer>To add a player later, add everyone again (you can paste a comma-separated list), build, and import the new file.</footer>
 </main>
 
 <!-- Pack templates. Generated from template/ by tools/sync_web_builder.py — edit those files, not these blocks. -->
@@ -402,11 +416,11 @@ function setMessage(text, isError = false) {
 
 // ---------------------------------------------------------------- skins -> heads
 
-async function extractHead(file) {
-  const bitmap = await createImageBitmap(file);
+async function extractHead(blob, label) {
+  const bitmap = await createImageBitmap(blob);
   const { width, height } = bitmap;
   if (width % 64 !== 0 || (height !== width && height !== width / 2)) {
-    throw new Error(`${file.name} is ${width}×${height}, which isn't a Minecraft skin layout`);
+    throw new Error(`${label} is ${width}×${height}, which isn't a Minecraft skin layout`);
   }
   const scale = width / 64;
   const canvas = document.createElement("canvas");
@@ -428,7 +442,7 @@ async function addFiles(fileList) {
       continue;
     }
     try {
-      const canvas = await extractHead(file);
+      const canvas = await extractHead(file, file.name);
       entries.push({ id: nextId++, name: file.name.replace(/\.png$/i, ""), canvas });
     } catch (error) {
       errors.push(error.message);
@@ -436,6 +450,59 @@ async function addFiles(fileList) {
   }
   render();
   setMessage(errors.join(". "), errors.length > 0);
+}
+
+// ---------------------------------------------------------------- gamertag -> skin
+
+const GEYSER_API = "https://api.geysermc.org/v2";
+
+async function getJson(url) {
+  const response = await fetch(url);
+  let body = {};
+  try { body = await response.json(); } catch { /* non-JSON error page */ }
+  return { ok: response.ok, body };
+}
+
+/** Bedrock gamertag -> XUID -> cached skin -> PNG blob (GeyserMC global API). */
+async function fetchBedrockSkin(gamertag) {
+  const xuidResult = await getJson(`${GEYSER_API}/xbox/xuid/${encodeURIComponent(gamertag)}`);
+  if (xuidResult.body.message?.includes("16 chars")) {
+    throw new Error(`${gamertag}: isn't a valid gamertag (16 characters at most)`);
+  }
+  if (!xuidResult.ok || !xuidResult.body.xuid) {
+    throw new Error(`${gamertag}: not in the GeyserMC database. They need to join any Geyser-powered server once (or upload their PNG instead)`);
+  }
+  const skinResult = await getJson(`${GEYSER_API}/skin/${xuidResult.body.xuid}`);
+  if (!skinResult.ok || !skinResult.body.texture_id) {
+    throw new Error(`${gamertag}: found, but GeyserMC has no skin saved for them yet. They need to join a Geyser-powered server once`);
+  }
+  const image = await fetch(`https://textures.minecraft.net/texture/${skinResult.body.texture_id}`);
+  if (!image.ok) throw new Error(`${gamertag}: skin image download failed (HTTP ${image.status})`);
+  return image.blob();
+}
+
+async function addGamertags(raw) {
+  const names = raw.split(",").map((name) => name.trim()).filter(Boolean);
+  if (names.length === 0) return;
+  const errors = [];
+  const added = [];
+  for (const name of names) {
+    if (entries.some((entry) => toKey(entry.name) === toKey(name))) {
+      errors.push(`${name} is already added`);
+      continue;
+    }
+    setMessage(`Looking up ${name}…`);
+    try {
+      const canvas = await extractHead(await fetchBedrockSkin(name), name);
+      entries.push({ id: nextId++, name, canvas });
+      added.push(name);
+      render();
+    } catch (error) {
+      errors.push(error instanceof TypeError ? `${name}: network error — check your internet connection` : error.message);
+    }
+  }
+  const summary = added.length ? `Added ${added.join(", ")}. ` : "";
+  setMessage(summary + errors.join(". "), errors.length > 0);
 }
 
 function render() {
@@ -628,6 +695,21 @@ async function build() {
 }
 
 // ---------------------------------------------------------------- wiring
+
+const lookupForm = document.getElementById("lookup");
+const gamertagInput = document.getElementById("gamertag");
+const lookupButton = document.getElementById("lookup-button");
+lookupForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  lookupButton.disabled = true;
+  try {
+    await addGamertags(gamertagInput.value);
+    gamertagInput.value = "";
+  } finally {
+    lookupButton.disabled = false;
+    gamertagInput.focus();
+  }
+});
 
 const drop = document.getElementById("drop");
 const fileInput = document.getElementById("file-input");

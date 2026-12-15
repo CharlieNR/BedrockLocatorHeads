@@ -8,18 +8,26 @@ Needs Minecraft Bedrock **26.20 or newer** (Script API `@minecraft/server` 2.8.0
 
 ## The easy way (about 2 minutes, nothing to install)
 
-1. **Get everyone's skin as a PNG** — see [Getting skin files](#getting-skin-files) below.
-2. **Open the builder:** <https://charlienr.github.io/BedrockLocatorHeads/>
-   *(or download [`index.html`](index.html) and open it in any browser — it works offline).*
-3. **Add the skins.** Tap the box and pick the PNGs. Check each **Gamertag** box matches the player's name **exactly as it shows in game**.
-4. **Press Build.** You get `LocatorHeads.mcaddon`.
-5. **Open that file.** Minecraft opens and imports it.
+1. **Open the builder:** <https://charlienr.github.io/BedrockLocatorHeads/>
+   *(or download [`index.html`](index.html) and open it in any browser).*
+2. **Type each player's gamertag** and press **Add**. Their head appears in the list. You can paste several at once, separated by commas.
+3. **Press Build.** You get `LocatorHeads.mcaddon`.
+4. **Open that file.** Minecraft opens and imports it.
    - **Windows / Android:** just open it.
    - **iPhone / iPad:** tap the download → Share → **Minecraft**.
-6. **Turn it on in your world:** Edit world → **Behavior Packs** → activate **Locator Heads (BP)** (the resource pack comes with it).
-7. **Play.** Players with a head show their head on the Locator Bar. Anyone else keeps a normal dot.
+5. **Turn it on in your world:** Edit world → **Behavior Packs** → activate **Locator Heads (BP)** (the resource pack comes with it).
+6. **Play.** Players with a head show their head on the Locator Bar. Anyone else keeps a normal dot.
 
-To add someone later: add everyone's skins again, build, and import the new file. If the world still shows old heads, remove the pack from the world and add it again.
+To add someone later: type everyone again, build, and import the new file. If the world still shows old heads, remove the pack from the world and add it again.
+
+### "Not in the GeyserMC database"?
+
+Skins are looked up in the free [GeyserMC](https://geysermc.org) skin database — the same source most "Bedrock skin by gamertag" websites use. It only knows players who have **joined any Geyser-powered Java server at least once** (for example many public crossplay servers). If a player isn't found:
+
+- Have them join a Geyser-powered server once, wait a minute, then try again, **or**
+- Get their skin as a PNG and use **"Or upload skin PNG files instead"** on the builder page.
+
+The gamertag is not case-sensitive.
 
 ---
 
@@ -29,6 +37,7 @@ Bedrock doesn't allow it:
 
 - **Add-on scripts can't read anyone's skin.** There is no Script API for it.
 - **Add-ons can't load new pictures while the game is running.** Every texture has to be inside the resource pack before the world loads.
+- **Add-ons can't go online** (except on a dedicated server), so the game can't look up a gamertag itself.
 
 So the heads have to be baked into the pack *before* you import it — that is what the builder does. Everything after importing (matching heads to players, updating as people join and leave) is automatic inside Minecraft.
 
@@ -36,11 +45,13 @@ So the heads have to be baked into the pack *before* you import it — that is w
 
 ## Getting skin files
 
+Only needed when the gamertag lookup can't find someone.
+
 | Your situation | How to get the PNG |
 |---|---|
 | You made the skin yourself / downloaded it | You already have the PNG. |
 | Java Edition player | Download it from a skin site using their username, or use the Python builder's `--fetch` (below). |
-| Bedrock skin from the Character Creator / Persona | No PNG exists. Try the Python builder's `--fetch` with their gamertag — it works only if that player has ever joined a Geyser-powered Java server. |
+| Bedrock Character Creator / Persona skin | No PNG exists — use the gamertag lookup (see above). |
 | Marketplace skin pack | Encrypted — not possible. |
 
 ---
