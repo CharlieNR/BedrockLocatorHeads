@@ -97,6 +97,7 @@
   },
   "modules": [
     {
+      "description": "Locator Bar head script",
       "type": "script",
       "language": "javascript",
       "entry": "scripts/main.js",
@@ -107,7 +108,12 @@
   "dependencies": [
     { "module_name": "@minecraft/server", "version": "2.8.0" },
     { "uuid": "f468ab23-8c46-49a4-b9d0-ce993e92fb21", "version": [1, 0, 0] }
-  ]
+  ],
+  "metadata": {
+    "authors": ["CharlieNR"],
+    "product_type": "addon",
+    "generated_with": { "locator_heads_builder": ["1.1.0"] }
+  }
 }
 </script>
 <script type="text/plain" id="tpl-rp-manifest">
@@ -121,11 +127,21 @@
     "min_engine_version": [1, 21, 90]
   },
   "modules": [
-    { "type": "resources", "uuid": "c1f6f957-509d-4590-98f0-2c380352bd7e", "version": [1, 0, 0] }
+    {
+      "description": "Locator Bar head textures",
+      "type": "resources",
+      "uuid": "c1f6f957-509d-4590-98f0-2c380352bd7e",
+      "version": [1, 0, 0]
+    }
   ],
   "dependencies": [
     { "uuid": "c05fc88a-993f-45be-8926-2d6a4a3746c5", "version": [1, 0, 0] }
-  ]
+  ],
+  "metadata": {
+    "authors": ["CharlieNR"],
+    "product_type": "addon",
+    "generated_with": { "locator_heads_builder": ["1.1.0"] }
+  }
 }
 </script>
 <script type="text/plain" id="tpl-main-js">
@@ -548,15 +564,25 @@ function updateBuildButton() {
 
 // ---------------------------------------------------------------- packaging
 
+// Bedrock reads each pack version component as an unsigned 16-bit integer;
+// larger values make the whole manifest fail to load.
+const MAX_VERSION_COMPONENT = 65535;
+
 function buildVersion() {
-  // Same scheme as build_addon.py: [1, YYMMDD, HHMMSS] in UTC, always increasing.
-  const iso = new Date().toISOString(); // 2026-12-15T14:32:05.123Z
-  const yymmdd = Number(iso.slice(2, 4) + iso.slice(5, 7) + iso.slice(8, 10));
-  const hhmmss = Number(iso.slice(11, 13) + iso.slice(14, 16) + iso.slice(17, 19));
-  return [1, yymmdd, hhmmss];
+  // Same scheme as build_addon.py: [YY, MMDD, HHMM] in UTC, e.g. [26, 1215, 1432].
+  // Always increasing, every component well under 65535; builds in the same minute share a version.
+  const now = new Date();
+  return [
+    now.getUTCFullYear() % 100,
+    (now.getUTCMonth() + 1) * 100 + now.getUTCDate(),
+    now.getUTCHours() * 100 + now.getUTCMinutes(),
+  ];
 }
 
 function manifestWithVersion(templateId, version) {
+  if (version.length !== 3 || !version.every((part) => Number.isInteger(part) && part >= 0 && part <= MAX_VERSION_COMPONENT)) {
+    throw new Error(`Invalid pack version ${version.join(".")}: need three integers in 0-${MAX_VERSION_COMPONENT}`);
+  }
   const manifest = JSON.parse(document.getElementById(templateId).textContent);
   manifest.header.version = version;
   for (const module of manifest.modules) module.version = version;

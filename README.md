@@ -97,7 +97,7 @@ py build_addon.py --fetch "Gamertag1" "Gamertag2"
 
 - `template/BP/scripts/main.js` turns off the vanilla player dots and gives every player a `PlayerWaypoint` whose icon is `textures/locator_heads/<head id>.png`.
 - A **head ID** is the gamertag in lower case with anything other than letters, numbers and `_` replaced by `_` — `Cool Player#2` → `cool_player_2`.
-- Each build's version is the UTC date and time (`1.YYMMDD.HHMMSS`), so Minecraft always treats a new build as newer.
+- Each build's version is the UTC date and time (`YY.MMDD.HHMM`, e.g. `26.1215.1432`), so Minecraft always treats a new build as newer. Bedrock rejects version numbers above 65535, which is why seconds aren't included: two builds in the same minute get the same version, so wait a minute before rebuilding if you need the game to pick up a change.
 
 ### For developers
 

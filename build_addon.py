@@ -143,18 +143,35 @@ def fetch_skin(name: str, skins_dir: Path) -> bool:
 # --------------------------------------------------------------------------- #
 # Packaging
 # --------------------------------------------------------------------------- #
+# Bedrock reads each pack version component as an unsigned 16-bit integer
+# (not stated in Microsoft's manifest docs, but builds stamped with
+# [1, 261215, 143205] were rejected with "'modules/0/version' element is the
+# wrong type" plus missing name / pack ID / version errors). Stay within range.
+MAX_VERSION_COMPONENT = 65535
+
+
 def next_version() -> list[int]:
-    """Version from the current UTC time, e.g. [1, 261215, 143205].
+    """Version from the current UTC time: [YY, MMDD, HHMM], e.g. [26, 1215, 1432].
 
     Bedrock caches packs by UUID + version, so every build needs a higher
-    version or the game keeps the old textures. A timestamp always increases,
-    needs no saved state, and matches the scheme used by index.html.
+    version or the game keeps the old textures. A timestamp always increases
+    and needs no saved state. Each component stays well under 65535; the cost
+    is one-minute resolution, so two builds in the same minute share a version.
+    Must match buildVersion() in index.html.
     """
     now = datetime.now(timezone.utc)
-    return [1, int(now.strftime("%y%m%d")), int(now.strftime("%H%M%S"))]
+    return [now.year % 100, now.month * 100 + now.day, now.hour * 100 + now.minute]
+
+
+def validate_version(version: list[int]) -> None:
+    if len(version) != 3 or not all(
+        isinstance(part, int) and 0 <= part <= MAX_VERSION_COMPONENT for part in version
+    ):
+        raise ValueError(f"Invalid pack version {version}: need three integers in 0-{MAX_VERSION_COMPONENT}")
 
 
 def set_manifest_versions(manifest_path: Path, version: list[int]) -> None:
+    validate_version(version)
     manifest = json.loads(manifest_path.read_text())
     manifest["header"]["version"] = version
     for module in manifest["modules"]:
