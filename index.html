@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Locator Heads — Builder</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f5f7; --panel: #ffffff; --text: #1d2129; --muted: #5f6673;
+    --line: #d9dce1; --accent: #2f7d4f; --accent-text: #ffffff; --warn: #a4471d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #16181d; --panel: #1f2229; --text: #e7e9ee; --muted: #9aa1ad; --line: #343843; --accent: #4caf73; --accent-text: #0e1a12; --warn: #f08a5d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  p.lead { margin: 0 0 24px; color: var(--muted); }
+  ol.steps { padding-left: 1.2rem; margin: 0 0 24px; }
+  ol.steps li { margin-bottom: 4px; }
+  .drop {
+    display: block; border: 2px dashed var(--line); border-radius: 12px; background: var(--panel);
+    padding: 32px 16px; text-align: center; cursor: pointer;
+  }
+  .drop.over { border-color: var(--accent); }
+  .drop strong { display: block; font-size: 1.1rem; }
+  .drop span { color: var(--muted); font-size: 0.9rem; }
+  .drop input { display: none; }
+  ul.heads { list-style: none; padding: 0; margin: 20px 0; display: grid; gap: 8px; }
+  ul.heads li {
+    display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
+  }
+  ul.heads canvas { width: 48px; height: 48px; image-rendering: pixelated; border-radius: 4px; }
+  ul.heads label { display: block; font-size: 0.8rem; color: var(--muted); }
+  ul.heads input { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+  .key { font-size: 0.8rem; color: var(--muted); }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 6px 12px; }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; padding: 12px 20px; width: 100%; font-size: 1.05rem; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .msg { margin: 12px 0 0; min-height: 1.5em; }
+  .msg.error { color: var(--warn); }
+  footer { margin-top: 32px; color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Locator Heads builder</h1>
+  <p class="lead">Turns Minecraft skins into player-head icons for the Bedrock Locator Bar. Everything happens in this page — nothing is uploaded anywhere.</p>
+
+  <ol class="steps">
+    <li>Add a skin PNG for each player.</li>
+    <li>Make sure each name matches that player's <b>gamertag</b> exactly as it shows in game.</li>
+    <li>Press <b>Build</b>, then open the downloaded <code>LocatorHeads.mcaddon</code>.</li>
+  </ol>
+
+  <label class="drop" id="drop">
+    <strong>Tap to choose skins, or drop PNG files here</strong>
+    <span>64×64, 64×32 or HD skins. The file name is used as the gamertag — you can edit it below.</span>
+    <input type="file" id="file-input" accept="image/png" multiple>
+  </label>
+
+  <ul class="heads" id="heads"></ul>
+
+  <button class="primary" id="build" disabled>Build LocatorHeads.mcaddon</button>
+  <p class="msg" id="msg" role="status"></p>
+
+  <footer>Tip: keep your skin files. To add a player later, add everyone again, build, and import the new file.</footer>
+</main>
+
+<!-- Pack templates. Generated from template/ by tools/sync_web_builder.py — edit those files, not these blocks. -->
+<script type="text/plain" id="tpl-bp-manifest">
+{
+  "format_version": 2,
+  "header": {
+    "name": "Locator Heads (BP)",
+    "description": "Player heads on the Locator Bar. /locatorbar help",
+    "uuid": "c05fc88a-993f-45be-8926-2d6a4a3746c5",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 90]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "dc9e8a62-a4ba-4e49-97b0-487a7fefae71",
+      "version": [1, 0, 0]
+    }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.8.0" },
+    { "uuid": "f468ab23-8c46-49a4-b9d0-ce993e92fb21", "version": [1, 0, 0] }
+  ]
+}
+</script>
+<script type="text/plain" id="tpl-rp-manifest">
+{
+  "format_version": 2,
+  "header": {
+    "name": "Locator Heads (RP)",
+    "description": "Player head textures for the Locator Bar",
+    "uuid": "f468ab23-8c46-49a4-b9d0-ce993e92fb21",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 90]
+  },
+  "modules": [
+    { "type": "resources", "uuid": "c1f6f957-509d-4590-98f0-2c380352bd7e", "version": [1, 0, 0] }
+  ],
+  "dependencies": [
+    { "uuid": "c05fc88a-993f-45be-8926-2d6a4a3746c5", "version": [1, 0, 0] }
+  ]
+}
+</script>
+<script type="text/plain" id="tpl-main-js">
+// Locator Heads — replaces Locator Bar player dots with player-head icons.
+//
+// How it works:
+//   * Vanilla player waypoints are switched off (gamerule playerWaypoints off).
+//   * For every online player, one shared PlayerWaypoint is created and added to
+//     every *other* player's locator bar.
+//   * Its texture is a head PNG baked into the resource pack by build_addon.py.
+//     Bedrock cannot load textures at runtime, so a head must exist in the pack.
+//   * Players without a head fall back to the vanilla circle icon.
+//
+// heads.js is generated by build_addon.py and lists the head keys in the pack.
+
+import {
+    world,
+    system,
+    Player,
+    PlayerWaypoint,
+    WaypointTexture,
+    CommandPermissionLevel,
+    CustomCommandParamType,
+    CustomCommandStatus,
+} from "@minecraft/server";
+import { HEADS } from "./heads.js";
+
+const TEXTURE_DIR = "textures/locator_heads/";
+const MAP_PROPERTY = "locatorheads:map"; // JSON: { "<player key>": "<head key>" }
+const SIZE_PROPERTY = "locatorheads:size"; // number, 0.05–1.0
+const DEFAULT_SIZE = 0.5;
+const AVAILABLE_HEADS = new Set(HEADS);
+
+/** player.id -> PlayerWaypoint */
+const waypoints = new Map();
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/** Must match sanitise_key() in build_addon.py. */
+function toKey(name) {
+    return name
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, "_")
+        .replace(/_+/g, "_")
+        .replace(/^_|_$/g, "");
+}
+
+function loadOverrides() {
+    const raw = world.getDynamicProperty(MAP_PROPERTY);
+    if (typeof raw !== "string") return {};
+    try {
+        return JSON.parse(raw);
+    } catch {
+        return {};
+    }
+}
+
+function saveOverrides(map) {
+    world.setDynamicProperty(MAP_PROPERTY, JSON.stringify(map));
+}
+
+function getIconSize() {
+    const value = world.getDynamicProperty(SIZE_PROPERTY);
+    return typeof value === "number" ? value : DEFAULT_SIZE;
+}
+
+/** Head key for a player: manual override first, then automatic name match. */
+function headKeyFor(playerName) {
+    const playerKey = toKey(playerName);
+    const override = loadOverrides()[playerKey];
+    if (override && AVAILABLE_HEADS.has(override)) return override;
+    if (AVAILABLE_HEADS.has(playerKey)) return playerKey;
+    return undefined;
+}
+
+function textureSelectorFor(playerName) {
+    const head = headKeyFor(playerName);
+    if (head === undefined) {
+        return { textureBoundsList: [{ lowerBound: 0, texture: WaypointTexture.Circle }] };
+    }
+    const size = getIconSize();
+    return {
+        textureBoundsList: [
+            {
+                lowerBound: 0,
+                texture: { path: TEXTURE_DIR + head, iconWidth: size, iconHeight: size },
+            },
+        ],
+    };
+}
+
+function addToBar(viewer, waypoint) {
+    try {
+        if (!viewer.locatorBar.hasWaypoint(waypoint)) viewer.locatorBar.addWaypoint(waypoint);
+    } catch (error) {
+        console.warn(`[LocatorHeads] Could not add waypoint for ${viewer.name}: ${error}`);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Waypoint management
+// ---------------------------------------------------------------------------
+
+function disableVanillaPlayerDots() {
+    try {
+        world.getDimension("overworld").runCommand("gamerule playerWaypoints off");
+    } catch (error) {
+        console.warn(
+            `[LocatorHeads] Could not switch off vanilla player dots (${error}). ` +
+                "Run '/gamerule playerWaypoints off' manually.",
+        );
+    }
+}
+
+function ensureWaypoint(player) {
+    let waypoint = waypoints.get(player.id);
+    if (waypoint && waypoint.isValid) return waypoint;
+
+    waypoint = new PlayerWaypoint(
+        player,
+        textureSelectorFor(player.name),
+        { showDead: false, showInvisible: false, showSneaking: true, showSpectator: false },
+        { red: 1, green: 1, blue: 1 }, // white = no tint, keeps skin colours intact
+    );
+    waypoints.set(player.id, waypoint);
+    return waypoint;
+}
+
+/** Rebuild everything for the current set of online players. */
+function syncAll() {
+    const players = world.getAllPlayers();
+    for (const player of players) ensureWaypoint(player);
+
+    for (const viewer of players) {
+        for (const target of players) {
+            if (target.id === viewer.id) continue;
+            addToBar(viewer, waypoints.get(target.id));
+        }
+    }
+
+    // Forget waypoints for players who are gone.
+    for (const [id, waypoint] of waypoints) {
+        if (!waypoint.isValid) waypoints.delete(id);
+    }
+}
+
+/** Re-apply textures (after a mapping or size change). Shared handles update everyone. */
+function refreshTextures() {
+    for (const player of world.getAllPlayers()) {
+        const waypoint = waypoints.get(player.id);
+        if (waypoint?.isValid) waypoint.textureSelector = textureSelectorFor(player.name);
+    }
+}
+
+world.afterEvents.playerSpawn.subscribe(({ initialSpawn }) => {
+    if (initialSpawn) syncAll();
+});
+
+world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+    waypoints.get(playerId)?.remove();
+    waypoints.delete(playerId);
+});
+
+world.afterEvents.worldLoad.subscribe(() => {
+    disableVanillaPlayerDots();
+    syncAll();
+});
+
+// Safety net: catches dimension changes, /reload, or anything the events miss.
+system.runInterval(syncAll, 100);
+
+// ---------------------------------------------------------------------------
+// /locatorbar command
+// ---------------------------------------------------------------------------
+
+const HELP = [
+    "§e/locatorbar list§r — heads in the pack and who uses them",
+    "§e/locatorbar set <player> <head>§r — give a player a specific head",
+    "§e/locatorbar clear <player>§r — back to automatic name matching",
+    "§e/locatorbar size <0.05-1.0>§r — icon size",
+    "§e/locatorbar refresh§r — rebuild all locator bar icons",
+].join("\n");
+
+function runLocatorBar(origin, action, arg1, arg2) {
+    const reply = (message) => {
+        if (origin.sourceEntity instanceof Player) origin.sourceEntity.sendMessage(message);
+        else console.warn(message);
+    };
+
+    // Callbacks run in restricted mode: defer world changes to the next tick.
+    system.run(() => {
+        switch (action) {
+            case "list": {
+                const online = world.getAllPlayers().map((p) => `${p.name} → ${headKeyFor(p.name) ?? "§7(vanilla dot)§r"}`);
+                reply(`§aHeads in pack (${HEADS.length}):§r ${HEADS.join(", ") || "none"}\n§aOnline:§r\n${online.join("\n")}`);
+                break;
+            }
+            case "set": {
+                if (!arg1 || !arg2) return reply("§cUsage: /locatorbar set <player> <head>");
+                const head = toKey(arg2);
+                if (!AVAILABLE_HEADS.has(head)) {
+                    return reply(`§cNo head '${head}' in the pack. Add the skin and rebuild with build_addon.py.§r\nAvailable: ${HEADS.join(", ")}`);
+                }
+                const map = loadOverrides();
+                map[toKey(arg1)] = head;
+                saveOverrides(map);
+                refreshTextures();
+                reply(`§a${arg1} now uses head '${head}'.`);
+                break;
+            }
+            case "clear": {
+                if (!arg1) return reply("§cUsage: /locatorbar clear <player>");
+                const map = loadOverrides();
+                delete map[toKey(arg1)];
+                saveOverrides(map);
+                refreshTextures();
+                reply(`§a${arg1} is back to automatic matching.`);
+                break;
+            }
+            case "size": {
+                const size = Number(arg1);
+                if (!Number.isFinite(size) || size < 0.05 || size > 1) return reply("§cSize must be between 0.05 and 1.0");
+                world.setDynamicProperty(SIZE_PROPERTY, size);
+                refreshTextures();
+                reply(`§aIcon size set to ${size}.`);
+                break;
+            }
+            case "refresh": {
+                for (const waypoint of waypoints.values()) waypoint.remove();
+                waypoints.clear();
+                disableVanillaPlayerDots();
+                syncAll();
+                reply("§aLocator bar rebuilt.");
+                break;
+            }
+            default:
+                reply(HELP);
+        }
+    });
+    return { status: CustomCommandStatus.Success };
+}
+
+system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
+    customCommandRegistry.registerEnum("locatorheads:action", ["list", "set", "clear", "size", "refresh", "help"]);
+    customCommandRegistry.registerCommand(
+        {
+            name: "locatorheads:locatorbar",
+            description: "Manage player-head icons on the Locator Bar",
+            permissionLevel: CommandPermissionLevel.GameDirectors,
+            cheatsRequired: false,
+            mandatoryParameters: [{ name: "locatorheads:action", type: CustomCommandParamType.Enum }],
+            optionalParameters: [
+                { name: "player_or_value", type: CustomCommandParamType.String },
+                { name: "head", type: CustomCommandParamType.String },
+            ],
+        },
+        runLocatorBar,
+    );
+});
+</script>
+
+<script>
+"use strict";
+
+const BP_UUID = "c05fc88a-993f-45be-8926-2d6a4a3746c5";
+const RP_UUID = "f468ab23-8c46-49a4-b9d0-ce993e92fb21";
+const ICON_SIZE = 64;
+
+/** @type {{id: number, name: string, canvas: HTMLCanvasElement}[]} */
+const entries = [];
+let nextId = 1;
+
+const headsList = document.getElementById("heads");
+const buildButton = document.getElementById("build");
+const message = document.getElementById("msg");
+
+/** Must match toKey() in main.js and sanitise_key() in build_addon.py. */
+function toKey(name) {
+  return name.toLowerCase().replace(/[^a-z0-9_]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
+}
+
+function setMessage(text, isError = false) {
+  message.textContent = text;
+  message.classList.toggle("error", isError);
+}
+
+// ---------------------------------------------------------------- skins -> heads
+
+async function extractHead(file) {
+  const bitmap = await createImageBitmap(file);
+  const { width, height } = bitmap;
+  if (width % 64 !== 0 || (height !== width && height !== width / 2)) {
+    throw new Error(`${file.name} is ${width}×${height}, which isn't a Minecraft skin layout`);
+  }
+  const scale = width / 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = ICON_SIZE;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  // Face (8,8) then the hat/hair layer (40,8) on top, nearest-neighbour scaled.
+  ctx.drawImage(bitmap, 8 * scale, 8 * scale, 8 * scale, 8 * scale, 0, 0, ICON_SIZE, ICON_SIZE);
+  ctx.drawImage(bitmap, 40 * scale, 8 * scale, 8 * scale, 8 * scale, 0, 0, ICON_SIZE, ICON_SIZE);
+  bitmap.close();
+  return canvas;
+}
+
+async function addFiles(fileList) {
+  const errors = [];
+  for (const file of fileList) {
+    if (!file.type.includes("png") && !file.name.toLowerCase().endsWith(".png")) {
+      errors.push(`${file.name} isn't a PNG`);
+      continue;
+    }
+    try {
+      const canvas = await extractHead(file);
+      entries.push({ id: nextId++, name: file.name.replace(/\.png$/i, ""), canvas });
+    } catch (error) {
+      errors.push(error.message);
+    }
+  }
+  render();
+  setMessage(errors.join(". "), errors.length > 0);
+}
+
+function render() {
+  headsList.replaceChildren();
+  for (const entry of entries) {
+    const item = document.createElement("li");
+
+    const preview = document.createElement("canvas");
+    preview.width = preview.height = ICON_SIZE;
+    preview.getContext("2d").drawImage(entry.canvas, 0, 0);
+
+    const field = document.createElement("div");
+    const label = document.createElement("label");
+    label.textContent = "Gamertag";
+    const input = document.createElement("input");
+    input.value = entry.name;
+    input.autocapitalize = "off";
+    input.spellcheck = false;
+    const key = document.createElement("div");
+    key.className = "key";
+    const updateKey = () => { key.textContent = `Head ID: ${toKey(entry.name) || "(needs a name)"}`; };
+    input.addEventListener("input", () => { entry.name = input.value; updateKey(); updateBuildButton(); });
+    updateKey();
+    label.append(input);
+    field.append(label, key);
+
+    const remove = document.createElement("button");
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => {
+      entries.splice(entries.indexOf(entry), 1);
+      render();
+    });
+
+    item.append(preview, field, remove);
+    headsList.append(item);
+  }
+  updateBuildButton();
+}
+
+function updateBuildButton() {
+  buildButton.disabled = entries.length === 0 || entries.some((entry) => !toKey(entry.name));
+}
+
+// ---------------------------------------------------------------- packaging
+
+function buildVersion() {
+  // Same scheme as build_addon.py: [1, YYMMDD, HHMMSS] in UTC, always increasing.
+  const iso = new Date().toISOString(); // 2026-12-15T14:32:05.123Z
+  const yymmdd = Number(iso.slice(2, 4) + iso.slice(5, 7) + iso.slice(8, 10));
+  const hhmmss = Number(iso.slice(11, 13) + iso.slice(14, 16) + iso.slice(17, 19));
+  return [1, yymmdd, hhmmss];
+}
+
+function manifestWithVersion(templateId, version) {
+  const manifest = JSON.parse(document.getElementById(templateId).textContent);
+  manifest.header.version = version;
+  for (const module of manifest.modules) module.version = version;
+  for (const dependency of manifest.dependencies ?? []) {
+    if (dependency.uuid === BP_UUID || dependency.uuid === RP_UUID) dependency.version = version;
+  }
+  return JSON.stringify(manifest, null, 2) + "\n";
+}
+
+function packIcon(heads) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#282c34";
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = "#5a606e";
+  ctx.fillRect(8, 100, 113, 9);
+  const picks = heads.slice(0, 3);
+  picks.forEach((head, index) => {
+    const x = 64 - Math.floor((picks.length * 36) / 2) + index * 36;
+    ctx.drawImage(head, x, 60, 32, 32);
+  });
+  return canvas;
+}
+
+function canvasToPng(canvas) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(async (blob) => {
+      if (!blob) return reject(new Error("Could not encode PNG"));
+      resolve(new Uint8Array(await blob.arrayBuffer()));
+    }, "image/png");
+  });
+}
+
+// Minimal ZIP writer (stored, no compression) — PNGs are already compressed.
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function makeZip(files) {
+  const encoder = new TextEncoder();
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+
+  for (const { path, data } of files) {
+    const name = encoder.encode(path);
+    const crc = crc32(data);
+
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);       // version needed
+    local.setUint16(6, 0x0800, true);   // UTF-8 names
+    local.setUint16(8, 0, true);        // stored
+    local.setUint32(14, crc, true);
+    local.setUint32(18, data.length, true);
+    local.setUint32(22, data.length, true);
+    local.setUint16(26, name.length, true);
+    chunks.push(new Uint8Array(local.buffer), name, data);
+
+    const entry = new DataView(new ArrayBuffer(46));
+    entry.setUint32(0, 0x02014b50, true);
+    entry.setUint16(4, 20, true);
+    entry.setUint16(6, 20, true);
+    entry.setUint16(8, 0x0800, true);
+    entry.setUint16(10, 0, true);
+    entry.setUint32(16, crc, true);
+    entry.setUint32(20, data.length, true);
+    entry.setUint32(24, data.length, true);
+    entry.setUint16(28, name.length, true);
+    entry.setUint32(42, offset, true);
+    central.push(new Uint8Array(entry.buffer), name);
+
+    offset += 30 + name.length + data.length;
+  }
+
+  const centralSize = central.reduce((sum, part) => sum + part.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
+}
+
+async function build() {
+  const heads = new Map();
+  for (const entry of entries) {
+    const key = toKey(entry.name);
+    if (heads.has(key)) return setMessage(`Two skins have the same head ID "${key}". Rename or remove one.`, true);
+    heads.set(key, entry.canvas);
+  }
+
+  const encoder = new TextEncoder();
+  const version = buildVersion();
+  const icon = await canvasToPng(packIcon([...heads.values()]));
+  const files = [
+    { path: "LocatorHeads_BP/manifest.json", data: encoder.encode(manifestWithVersion("tpl-bp-manifest", version)) },
+    { path: "LocatorHeads_BP/pack_icon.png", data: icon },
+    { path: "LocatorHeads_BP/scripts/main.js", data: encoder.encode(document.getElementById("tpl-main-js").textContent.replace(/^\n/, "")) },
+    {
+      path: "LocatorHeads_BP/scripts/heads.js",
+      data: encoder.encode(`// Generated by the Locator Heads builder — do not edit.\nexport const HEADS = ${JSON.stringify([...heads.keys()].sort())};\n`),
+    },
+    { path: "LocatorHeads_RP/manifest.json", data: encoder.encode(manifestWithVersion("tpl-rp-manifest", version)) },
+    { path: "LocatorHeads_RP/pack_icon.png", data: icon },
+  ];
+  for (const [key, canvas] of heads) {
+    files.push({ path: `LocatorHeads_RP/textures/locator_heads/${key}.png`, data: await canvasToPng(canvas) });
+  }
+
+  const url = URL.createObjectURL(makeZip(files));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "LocatorHeads.mcaddon";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  setMessage(`Built version ${version.join(".")} with ${heads.size} head(s). Open the downloaded file to import it into Minecraft.`);
+}
+
+// ---------------------------------------------------------------- wiring
+
+const drop = document.getElementById("drop");
+const fileInput = document.getElementById("file-input");
+fileInput.addEventListener("change", () => { addFiles([...fileInput.files]); fileInput.value = ""; });
+drop.addEventListener("dragover", (event) => { event.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (event) => {
+  event.preventDefault();
+  drop.classList.remove("over");
+  addFiles([...event.dataTransfer.files]);
+});
+buildButton.addEventListener("click", () => {
+  buildButton.disabled = true;
+  build()
+    .catch((error) => setMessage(`Build failed: ${error.message}`, true))
+    .finally(updateBuildButton);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Locator Heads (RP)",
+    "description": "Player head textures for the Locator Bar",
+    "uuid": "f468ab23-8c46-49a4-b9d0-ce993e92fb21",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 90]
+  },
+  "modules": [
+    { "type": "resources", "uuid": "c1f6f957-509d-4590-98f0-2c380352bd7e", "version": [1, 0, 0] }
+  ],
+  "dependencies": [
+    { "uuid": "c05fc88a-993f-45be-8926-2d6a4a3746c5", "version": [1, 0, 0] }
+  ]
+}
